@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0D0B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Приват-офис">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Приват-офис</title>
+<!-- Приват-офис Мобайл (наше, 10.12.2026): кнопка запуска. Включает машину на серверах GitHub (workflow office.yml),
+     ждёт ссылку и открывает приложение. Ключ GitHub хранится только в этом телефоне (localStorage), никуда не отправляется,
+     кроме api.github.com. В этой странице нет ни ключей, ни данных ученика — её можно держать в открытом репозитории. -->
+<style>
+  :root { color-scheme: dark; --bg: #0E0D0B; --card: rgba(30,28,23,.86); --line: rgba(255,240,210,.09); --text: #F4EFE7; --muted: #A39C92; --dim: #6E685F;
+    --acc: #F5B700; --acc2: #FFD45C; --ink: #1F1600; --ok: #7CD3A0; --bad: #F2766A;
+    --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif; --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: radial-gradient(120% 70% at 80% -10%, rgba(245,183,0,.22), transparent 60%), var(--bg); color: var(--text); font: 16px/1.5 var(--sans);
+    padding: calc(24px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)); min-height: 100dvh; display: flex; flex-direction: column; gap: 18px; }
+  header { display: flex; align-items: center; gap: 14px; }
+  header img { width: 52px; height: 52px; filter: drop-shadow(0 8px 22px rgba(245,183,0,.4)); }
+  header b { display: block; font: 500 26px/1.1 var(--serif); }
+  header span { font-size: 11.5px; color: var(--acc2); letter-spacing: .2em; text-transform: uppercase; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 20px; backdrop-filter: blur(16px); }
+  h2 { margin: 0 0 6px; font: 500 22px/1.2 var(--serif); }
+  p { margin: 0 0 12px; color: var(--muted); }
+  .state { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--dim); flex: none; }
+  .dot.on { background: var(--ok); box-shadow: 0 0 16px var(--ok); }
+  .dot.wait { background: var(--acc); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .state b { font-size: 19px; }
+  .state small { display: block; color: var(--muted); font-size: 13.5px; }
+  button { font: inherit; border: 0; cursor: pointer; width: 100%; min-height: 54px; border-radius: 16px; font-weight: 650; font-size: 17px; }
+  .primary { background: linear-gradient(180deg, var(--acc2), var(--acc)); color: var(--ink); box-shadow: 0 14px 34px -12px rgba(245,183,0,.6); }
+  .ghost { background: rgba(255,240,210,.06); color: var(--text); border: 1px solid var(--line); margin-top: 10px; }
+  .quiet { background: none; color: var(--muted); min-height: 44px; font-weight: 500; font-size: 14.5px; margin-top: 6px; }
+  button:disabled { opacity: .45; }
+  label { display: block; font-size: 13.5px; color: var(--muted); margin: 12px 0 6px; }
+  input { width: 100%; font: 16px var(--sans); color: var(--text); background: rgba(0,0,0,.3); border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; }
+  ol { margin: 0 0 6px; padding-left: 20px; color: var(--muted); } ol li { margin: 6px 0; } ol b { color: var(--text); }
+  a { color: var(--acc2); }
+  .steps { list-style: none; padding: 0; margin: 4px 0 14px; font-size: 14.5px; }
+  .steps li { display: flex; gap: 10px; align-items: center; padding: 5px 0; color: var(--dim); }
+  .steps li.done { color: var(--muted); } .steps li.now { color: var(--text); font-weight: 600; }
+  .steps li i { width: 18px; text-align: center; font-style: normal; }
+  .err { color: var(--bad); font-size: 14px; margin-top: 10px; white-space: pre-wrap; }
+  .foot { margin-top: auto; text-align: center; color: var(--dim); font-size: 12.5px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><img src="icon.svg" alt=""><div><b>Приват-офис</b><span>с телефона</span></div></header>
+
+<!-- Первый раз: ключ GitHub -->
+<section class="card" id="setup" hidden>
+  <h2>Один раз: ключ GitHub</h2>
+  <p>Чтобы эта кнопка могла включать вашу машину на серверах GitHub.</p>
+  <ol>
+    <li>Откройте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">страницу нового ключа</a> (войдите в GitHub, если попросит).</li>
+    <li><b>Token name</b>: Приват-офис телефон. <b>Expiration</b>: 366 days.</li>
+    <li><b>Repository access</b> → Only select repositories → <b id="repoHint">privat-office</b>.</li>
+    <li><b>Permissions</b> → Repository: <b>Actions</b> — Read and write, <b>Contents</b> — Read-only.</li>
+    <li><b>Generate token</b> → скопируйте его и вставьте сюда.</li>
+  </ol>
+  <label for="tok">Ключ (начинается с github_pat_)</label>
+  <input id="tok" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+  <label for="repo">Репозиторий</label>
+  <input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="логин/privat-office">
+  <div class="err" id="setupErr"></div>
+  <button class="primary" style="margin-top:16px" onclick="saveSetup()">Сохранить</button>
+</section>
+
+<!-- Главный экран -->
+<section class="card" id="main" hidden>
+  <div class="state"><span class="dot" id="dot"></span><div><b id="stTitle">Проверяю…</b><small id="stSub"></small></div></div>
+  <ul class="steps" id="steps" hidden></ul>
+  <button class="primary" id="btnMain" onclick="mainAction()" disabled>…</button>
+  <button class="ghost" id="btnStop" onclick="stopSession()" hidden>Выключить машину</button>
+  <div class="err" id="err"></div>
+</section>
+
+<section class="card" id="help" hidden>
+  <h2>Как это работает</h2>
+  <p>Пока у вас нет света, Приват-офис работает на серверах GitHub: сценарий, озвучка, нарезка, монтажный план, поиск материалов — всё, кроме рендера и CapCut.</p>
+  <p>Машина сама выключается через 20 минут, если приложение закрыто и задач нет: бесплатные минуты GitHub не тратятся зря. Всё сохраняется — компьютер заберёт, когда включится.</p>
+</section>
+
+<div class="foot"><button class="quiet" onclick="toggleHelp()">Как это работает</button><button class="quiet" onclick="resetSetup()">Сменить ключ GitHub</button></div>
+
+<script>
+const LS = localStorage;
+const $ = (id) => document.getElementById(id);
+const WF = 'office.yml';
+let timer = null, busy = false, autoOpen = false;
+
+function defaultRepo() {
+  const m = /^([^.]+)\.github\.io$/i.exec(location.hostname);
+  return m ? `${m[1]}/privat-office` : '';
+}
+const repo = () => LS.getItem('po-repo') || defaultRepo();
+const token = () => LS.getItem('po-token') || '';
+
+async function gh(path, opts = {}) {
+  const r = await fetch(`https://api.github.com/repos/${repo()}${path}`, { ...opts, cache: 'no-store', headers: { authorization: `Bearer ${token()}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', ...(opts.headers || {}) } });
+  if (r.status === 401) throw Error('Ключ GitHub не подходит или истёк. Нажмите «Сменить ключ GitHub» внизу.');
+  if (r.status === 403) throw Error('У ключа не хватает прав: нужны Actions — Read and write и Contents — Read-only.');
+  return r;
+}
+const ghJson = async (p, o) => { const r = await gh(p, o); if (!r.ok) throw Error(`GitHub ответил ${r.status}`); return r.status === 204 ? null : r.json(); };
+
+// ── Первый раз ──
+function showSetup() { $('setup').hidden = false; $('main').hidden = true; $('repo').value = repo(); $('repoHint').textContent = (repo().split('/')[1] || 'privat-office'); }
+async function saveSetup() {
+  const t = $('tok').value.trim(), rp = $('repo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$|\/$/g, '');
+  $('setupErr').textContent = '';
+  if (!/^(github_pat_|ghp_)\S{20,}$/.test(t)) return $('setupErr').textContent = 'Ключ выглядит неправильно: вставьте его целиком.';
+  if (!/^[\w.-]+\/[\w.-]+$/.test(rp)) return $('setupErr').textContent = 'Репозиторий пишется так: логин/privat-office';
+  LS.setItem('po-token', t); LS.setItem('po-repo', rp);
+  try { await ghJson(`/actions/workflows/${WF}`); }
+  catch (e) { LS.removeItem('po-token'); return $('setupErr').textContent = e.message.includes('404') ? 'Не нашёл репозиторий или в нём нет кнопки (office.yml). Проверьте логин и что ключ выдан на этот репозиторий.' : e.message; }
+  $('tok').value = ''; $('setup').hidden = true; start();
+}
+function resetSetup() { if (!confirm('Забыть ключ GitHub на этом телефоне?')) return; LS.removeItem('po-token'); clearTimeout(timer); showSetup(); }
+function toggleHelp() { $('help').hidden = !$('help').hidden; }
+
+// ── Состояние ──
+const STEPS = [['Set up job', 'Сервер GitHub выделен'], ['Программы', 'Ставлю программы'], ['Настройки машины', 'Настраиваю'], ['Приват-офис', 'Запускаю Приват-офис и ссылку']];
+async function readState() {
+  const runs = (await ghJson(`/actions/workflows/${WF}/runs?per_page=1`)).workflow_runs;
+  const run = runs[0] || null;
+  let ses = null;
+  const r = await gh('/contents/mobile/session.json?ref=session', { headers: { accept: 'application/vnd.github.raw' } });
+  if (r.ok) { try { ses = JSON.parse(await r.text()); } catch {} }
+  let step = null;
+  if (run && run.status !== 'completed') {
+    try { const j = (await ghJson(`/actions/runs/${run.id}/jobs`)).jobs[0]; step = j?.steps?.find((s) => s.status === 'in_progress')?.name || null; } catch {}
+  }
+  return { run, ses, step };
+}
+function setState(kind, title, sub) {
+  $('dot').className = 'dot ' + (kind === 'on' ? 'on' : kind === 'wait' ? 'wait' : '');
+  $('stTitle').textContent = title; $('stSub').textContent = sub || '';
+}
+function myKey(run) {
+  const k = LS.getItem('po-key'), at = Number(LS.getItem('po-key-at') || 0);
+  if (!k || !run) return null;
+  return new Date(run.created_at).getTime() >= at - 120e3 ? k : null; // ключ этого запуска — тот, что придумал этот телефон
+}
+let last = null;
+async function tick() {
+  clearTimeout(timer);
+  try {
+    const st = last = await readState();
+    $('err').textContent = '';
+    const { run, ses, step } = st;
+    const live = run && run.status !== 'completed';
+    const on = live && ses?.status === 'on' && String(ses.run) === String(run.id) && ses.url;
+    $('steps').hidden = true; $('btnStop').hidden = true;
+    if (on) {
+      const k = myKey(run);
+      setState('on', 'Машина работает', k ? 'Можно открывать.' : 'Запущена с другого устройства — ключ входа у него.');
+      $('btnMain').textContent = k ? 'Открыть Приват-офис' : 'Выключить и включить заново';
+      $('btnMain').dataset.act = k ? 'open' : 'restart';
+      $('btnMain').disabled = false; $('btnStop').hidden = !k;
+      if (k && autoOpen) { autoOpen = false; return openApp(); }
+      timer = setTimeout(tick, 30000);
+    } else if (live) {
+      const i = Math.max(0, STEPS.findIndex(([n]) => step?.startsWith(n)));
+      setState('wait', run.status === 'queued' ? 'Жду сервер GitHub…' : 'Включаю машину…', 'Обычно 1–2 минуты. Можно не закрывать.');
+      $('steps').innerHTML = STEPS.map(([, t], j) => `<li class="${j < i ? 'done' : j === i ? 'now' : ''}"><i>${j < i ? '✓' : j === i ? '●' : '○'}</i>${t}</li>`).join('');
+      $('steps').hidden = false;
+      $('btnMain').textContent = 'Включается…'; $('btnMain').disabled = true; $('btnMain').dataset.act = '';
+      timer = setTimeout(tick, 4000);
+    } else {
+      const why = ses?.status === 'off' && ses.reason ? `Выключилась: ${ses.reason}${ses.at ? ', ' + new Date(ses.at).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}.` : 'Всё, что было сделано, сохранено.';
+      setState('off', 'Машина выключена', run?.conclusion === 'failure' ? 'Прошлый запуск сломался — нажмите ещё раз. Если повторится, напишите Claude на компьютере.' : why);
+      $('btnMain').textContent = 'Включить машину'; $('btnMain').dataset.act = 'start'; $('btnMain').disabled = false;
+      timer = setTimeout(tick, 60000);
+    }
+  } catch (e) {
+    $('err').textContent = e.message; timer = setTimeout(tick, 15000);
+  }
+}
+function openApp() {
+  const k = myKey(last?.run); if (!k || !last?.ses?.url) return tick();
+  location.href = `${last.ses.url}/?key=${encodeURIComponent(k)}`;
+}
+async function startSession() {
+  const b = new Uint8Array(24); crypto.getRandomValues(b);
+  const key = btoa(String.fromCharCode(...b)).replace(/[+/=]/g, (c) => ({ '+': '-', '/': '_', '=': '' }[c]));
+  LS.setItem('po-key', key); LS.setItem('po-key-at', String(Date.now()));
+  await ghJson(`/actions/workflows/${WF}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { key, idle: '20' } }) });
+  autoOpen = true;
+  setState('wait', 'Жду сервер GitHub…', 'Обычно 1–2 минуты.');
+  $('btnMain').disabled = true; $('btnMain').textContent = 'Включается…';
+  setTimeout(tick, 5000);
+}
+async function stopSession(thenStart) {
+  const k = myKey(last?.run), url = last?.ses?.url;
+  if (!thenStart && !confirm('Выключить машину? Всё сделанное сохранится на GitHub.')) return;
+  // Сначала мягко: машина сохранит всё и выключится. Если ключа нет — остановка запуска (несохранённое за последние 20 мин пропадёт).
+  if (k && url) { try { await fetch(`${url}/__stop?key=${encodeURIComponent(k)}`, { method: 'POST', mode: 'no-cors' }); } catch {} }
+  else if (last?.run) { if (!confirm('Машину включили с другого устройства: её можно только прервать, несохранённое за последние ~20 минут пропадёт. Прервать?')) return; await gh(`/actions/runs/${last.run.id}/cancel`, { method: 'POST' }); }
+  setState('wait', 'Выключаю и сохраняю…', 'Около минуты.');
+  $('btnMain').disabled = true; $('btnStop').hidden = true;
+  if (thenStart) { for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 6000)); const s = await readState(); if (!s.run || s.run.status === 'completed') return startSession(); } }
+  setTimeout(tick, 8000);
+}
+async function mainAction() {
+  if (busy) return; busy = true;
+  try {
+    const a = $('btnMain').dataset.act;
+    if (a === 'open') { autoOpen = false; openApp(); }
+    else if (a === 'start') await startSession();
+    else if (a === 'restart') await stopSession(true);
+  } catch (e) { $('err').textContent = e.message; }
+  finally { busy = false; }
+}
+function start() { if (!token() || !repo()) return showSetup(); $('main').hidden = false; tick(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && token()) tick(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+start();
+</script>
+</body>
+</html>
