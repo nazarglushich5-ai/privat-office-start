@@ -223,6 +223,16 @@ async function mainAction() {
   } catch (e) { $('err').textContent = e.message; }
   finally { busy = false; }
 }
+// Ключ с компьютера по QR-коду (node tools/mobile/phone-link.mjs): ссылка …/#t=<ключ>&r=<репозиторий>.
+// Часть после # браузер никуда не отправляет; сразу сохраняем и стираем её из адреса и истории.
+function takeFromLink() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  const t = h.get('t'), r = h.get('r');
+  if (!t) return;
+  history.replaceState(null, '', location.pathname);
+  if (/^(github_pat_|ghp_)\S{20,}$/.test(t)) { LS.setItem('po-token', t); if (r && /^[\w.-]+\/[\w.-]+$/.test(r)) LS.setItem('po-repo', r); }
+}
+takeFromLink();
 function start() { if (!token() || !repo()) return showSetup(); $('main').hidden = false; tick(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && token()) tick(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
