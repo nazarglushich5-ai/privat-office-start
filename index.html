@@ -206,8 +206,11 @@ async function stopSession(thenStart) {
   const k = myKey(last?.run), url = last?.ses?.url;
   if (!thenStart && !confirm('Выключить машину? Всё сделанное сохранится на GitHub.')) return;
   // Сначала мягко: машина сохранит всё и выключится. Если ключа нет — остановка запуска (несохранённое за последние 20 мин пропадёт).
-  if (k && url) { try { await fetch(`${url}/__stop?key=${encodeURIComponent(k)}`, { method: 'POST', mode: 'no-cors' }); } catch {} }
-  else if (last?.run) { if (!confirm('Машину включили с другого устройства: её можно только прервать, несохранённое за последние ~20 минут пропадёт. Прервать?')) return; await gh(`/actions/runs/${last.run.id}/cancel`, { method: 'POST' }); }
+  let soft = false;
+  if (k && url) { try { await fetch(`${url}/__stop?key=${encodeURIComponent(k)}`, { method: 'POST', mode: 'no-cors' }); soft = true; } catch {} }
+  // Ссылка не открывается (туннель оборвался) — мягко выключить нельзя, прерываем запуск: машина и так недоступна.
+  if (k && url && !soft && last?.run) await gh(`/actions/runs/${last.run.id}/cancel`, { method: 'POST' });
+  else if (!(k && url) && last?.run) { if (!confirm('Машину включили с другого устройства: её можно только прервать, несохранённое за последние ~20 минут пропадёт. Прервать?')) return; await gh(`/actions/runs/${last.run.id}/cancel`, { method: 'POST' }); }
   setState('wait', 'Выключаю и сохраняю…', 'Около минуты.');
   $('btnMain').disabled = true; $('btnStop').hidden = true;
   if (thenStart) { for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 6000)); const s = await readState(); if (!s.run || s.run.status === 'completed') return startSession(); } }
