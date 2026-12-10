@@ -169,7 +169,7 @@ async function tick() {
       setState('on', 'Машина работает', k ? 'Можно открывать.' : 'Запущена с другого устройства — ключ входа у него.');
       $('btnMain').textContent = k ? 'Открыть Приват-офис' : 'Выключить и включить заново';
       $('btnMain').dataset.act = k ? 'open' : 'restart';
-      $('btnMain').disabled = false; $('btnStop').hidden = !k;
+      $('btnMain').disabled = false; $('btnStop').hidden = !k; $('btnStop').textContent = 'Выключить машину'; $('btnStop').onclick = () => stopSession();
       if (k && autoOpen) { autoOpen = false; return openApp(); }
       timer = setTimeout(tick, 30000);
     } else if (live) {
@@ -178,6 +178,8 @@ async function tick() {
       $('steps').innerHTML = STEPS.map(([, t], j) => `<li class="${j < i ? 'done' : j === i ? 'now' : ''}"><i>${j < i ? '✓' : j === i ? '●' : '○'}</i>${t}</li>`).join('');
       $('steps').hidden = false;
       $('btnMain').textContent = 'Включается…'; $('btnMain').disabled = true; $('btnMain').dataset.act = '';
+      // Запуск завис (10.12.2026: установка висела 11+ минут) — его можно отменить, ничего не теряется: работа ещё не началась.
+      $('btnStop').textContent = 'Отменить запуск'; $('btnStop').hidden = false; $('btnStop').onclick = cancelStart;
       timer = setTimeout(tick, 4000);
     } else {
       const why = ses?.status === 'off' && ses.reason ? `Выключилась: ${ses.reason}${ses.at ? ', ' + new Date(ses.at).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}.` : 'Всё, что было сделано, сохранено.';
@@ -202,6 +204,12 @@ async function startSession() {
   setState('wait', 'Жду сервер GitHub…', 'Обычно 1–2 минуты.');
   $('btnMain').disabled = true; $('btnMain').textContent = 'Включается…';
   setTimeout(tick, 5000);
+}
+async function cancelStart() {
+  if (!last?.run || !confirm('Отменить запуск машины? Ничего не потеряется — работа ещё не началась.')) return;
+  try { await gh(`/actions/runs/${last.run.id}/cancel`, { method: 'POST' }); } catch (e) { $('err').textContent = e.message; return; }
+  setState('wait', 'Отменяю…', 'Несколько секунд.'); $('btnStop').hidden = true;
+  setTimeout(tick, 6000);
 }
 async function stopSession(thenStart) {
   const k = myKey(last?.run), url = last?.ses?.url;
