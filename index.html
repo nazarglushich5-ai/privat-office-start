@@ -233,6 +233,9 @@ function takeFromLink() {
   if (/^(github_pat_|ghp_)\S{20,}$/.test(t)) { LS.setItem('po-token', t); if (r && /^[\w.-]+\/[\w.-]+$/.test(r)) LS.setItem('po-repo', r); }
 }
 takeFromLink();
+// Chrome сам предлагает «Установить Приват-офис», а на Xiaomi (MIUI) эта установка зависает — не предлагаем.
+// Значок на экран — ярлыком из меню Chrome.
+addEventListener('beforeinstallprompt', (e) => e.preventDefault());
 function start() { if (!token() || !repo()) return showSetup(); $('main').hidden = false; tick(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && token()) tick(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
